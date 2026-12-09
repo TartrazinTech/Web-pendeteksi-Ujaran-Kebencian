@@ -1,4 +1,4 @@
-# Web Pendeteksi Ujaran Kebencian (Netlify)
+# Web Pendeteksi Ujaran Kebencian
 
 Struktur:
 - public/index.html : halaman web
