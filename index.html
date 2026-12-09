@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Web Pendeteksi Ujaran Kebencian</title>
+<style>
+:root{--bg:#fff;--card:#f0f0f0;--ink:#111;--head:#000;--mute:#666;--accent:#111;--btn-ink:#fff;--ok:#757575;--warn:#4d4d4d;--bad:#000;--label-ink:#fff;--line:#d0d0d0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0d0d0d;--card:#1c1c1c;--ink:#eee;--head:#fff;--mute:#aaa;--accent:#e5e5e5;--btn-ink:#000;--ok:#bdbdbd;--warn:#9a9a9a;--bad:#fff;--label-ink:#000;--line:#383838}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d0d0d;--card:#1c1c1c;--ink:#eee;--head:#fff;--mute:#aaa;--accent:#e5e5e5;--btn-ink:#000;--ok:#bdbdbd;--warn:#9a9a9a;--bad:#fff;--label-ink:#000;--line:#383838}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Calibri,"Segoe UI",Arial,sans-serif}
+main{max-width:760px;margin:0 auto;padding:28px 18px 48px}
+h1{font-family:Cambria,Georgia,serif;color:var(--head);font-size:1.9rem;line-height:1.2;margin:0 0 6px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border-radius:14px;padding:18px;margin-bottom:16px}
+textarea{width:100%;min-height:130px;resize:vertical;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--bg);color:var(--ink);font:inherit}
+textarea:focus,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
+button{font:inherit;cursor:pointer;border-radius:10px;padding:10px 18px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+button.primary{background:var(--accent);color:var(--btn-ink);border-color:var(--accent);font-weight:700}
+button:disabled{opacity:.6;cursor:wait}
+.chip{font-size:.85rem;padding:6px 12px}
+.label{display:inline-block;padding:4px 14px;border-radius:999px;font-weight:700;color:var(--label-ink)}
+.meter{height:8px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 2px}
+.meter>i{display:block;height:100%;background:var(--accent)}
+dl{margin:14px 0 0}dt{font-weight:700;color:var(--head);margin-top:12px}dd{margin:2px 0 0}
+.note{font-size:.88rem;color:var(--mute)}
+details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:700;color:var(--head)}details p,details ul{margin:8px 0 0}details ul{padding-left:20px}.src{font-size:.85rem;color:var(--mute)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Web Pendeteksi Ujaran Kebencian</h1>
+<p class="sub">Tempel unggahan atau komentar. Sistem menilai isi, sasaran, maksud, dan konteksnya, lalu mengelompokkannya ke bentuk ujaran kebencian.</p>
+
+<div class="card">
+  <label for="t" style="font-weight:700;color:var(--head)">Teks yang dianalisis</label>
+  <textarea id="t" maxlength="2000" placeholder="Tempel teks di sini…"></textarea>
+  <div class="row">
+    <label for="c" class="note">Konteks (opsional):</label>
+    <input id="c" type="text" maxlength="300" placeholder="mis. balasan atas video berita" style="flex:1;min-width:180px;border:1px solid var(--line);border-radius:10px;padding:9px;background:var(--bg);color:var(--ink);font:inherit">
+  </div>
+  <div class="row">
+    <button class="primary" id="go">Analisis</button>
+    <button id="clr">Hapus</button>
+    <span class="note" id="cnt">0/2000</span>
+    <span class="note">Contoh:</span>
+    <button class="chip" data-ex="Saya tidak setuju dengan kebijakan lembaga itu, menurut saya perlu dievaluasi.">Kritik</button>
+    <button class="chip" data-ex="Semua orang dari kelompok itu sama saja, tidak layak tinggal di sini.">Stereotip</button>
+    <button class="chip" data-ex="Selamat merayakan hari raya, semoga damai untuk kita semua.">Netral</button>
+  </div>
+</div>
+
+<div id="out" class="card" hidden aria-live="polite"></div>
+
+<div class='card'>
+<div class='row' style='margin-top:0;justify-content:space-between'><strong style='color:var(--head)'>Riwayat sesi</strong><span><button class='chip' id='csv'>Tampilkan CSV</button> <button class='chip' id='hc'>Hapus riwayat</button></span></div>
+<p class='note' id='hs' style='margin:6px 0 0'></p>
+<div id='hl'></div>
+<textarea id='csvbox' hidden readonly style='min-height:90px;margin-top:10px'></textarea>
+<p class='note' style='margin:10px 0 0'>Riwayat hanya tersimpan di peramban ini. Klik satu entri untuk membukanya lagi.</p>
+</div>
+
+<div class='card'>
+<strong style='color:var(--head);font-size:1.1rem'>Panduan: memahami ujaran kebencian</strong>
+<details open><summary>Apa itu ujaran kebencian?</summary><p>Komunikasi lisan, tulisan, atau perilaku yang menyerang, merendahkan, atau mendorong permusuhan terhadap individu atau kelompok berdasarkan identitas tertentu, termasuk agama (definisi PBB). Penilaian perlu memperhatikan isi, sasaran, maksud, dan konteks.</p></details>
+<details><summary>Bentuk-bentuknya</summary><ul><li><b>Penghinaan:</b> merendahkan ajaran, simbol, atau hal yang dianggap suci.</li><li><b>Stereotip negatif:</b> anggapan buruk atas seluruh kelompok karena tindakan individu.</li><li><b>Provokasi:</b> pernyataan yang berpotensi mendorong permusuhan antarkelompok.</li><li><b>Diskriminasi:</b> membenarkan perlakuan tidak adil karena identitas.</li><li><b>Sindiran:</b> tidak langsung dan butuh analisis konteks agar maksudnya tidak disalahartikan.</li></ul></details>
+<details><summary>Kritik atau ujaran kebencian?</summary><p>Kritik terhadap pemikiran, tindakan, atau lembaga adalah bagian dari kebebasan berpendapat selama tidak berubah menjadi serangan diskriminatif terhadap orang atau kelompoknya. Analisis harus membedakan kritik, ketidaksetujuan, sindiran, dan pernyataan yang benar-benar mengandung kebencian.</p></details>
+<details><summary>Mengapa ujaran kebencian muncul?</summary><ul><li>Prasangka terhadap kelompok lain</li><li>Kurangnya pemahaman tentang keberagaman</li><li>Fanatisme berlebihan</li><li>Rendahnya kesadaran etika komunikasi</li><li>Informasi tidak lengkap dan perdebatan yang berkembang menjadi penghinaan</li></ul></details>
+<details><summary>Indikator toleransi di media sosial</summary><ul><li>Menghormati keyakinan pengguna lain</li><li>Tidak menghina identitas agama</li><li>Tidak menyebarkan stereotip negatif</li><li>Menerima keberadaan perbedaan</li><li>Menyampaikan ketidaksetujuan secara santun</li></ul></details>
+<details><summary>Dasar hukum di Indonesia</summary><p>UU No. 1 Tahun 2024 (perubahan kedua UU ITE), Pasal 28 ayat (2), mengatur penyebaran informasi elektronik yang ditujukan untuk menimbulkan kebencian atau permusuhan terhadap individu atau kelompok berdasarkan identitas, termasuk agama dan kepercayaan. Komentar yang dianggap menyinggung belum tentu melanggar hukum; unsur dan ketentuannya tetap harus dinilai.</p></details>
+<details><summary>Nilai Al-Qur’an tentang komunikasi</summary><ul><li>QS. Al-Hujurat 11: larangan mengolok-olok dan memberi julukan buruk.</li><li>QS. Al-Hujurat 13: manusia diciptakan berbangsa dan bersuku agar saling mengenal.</li><li>QS. Al-Hujurat 6: periksa kebenaran berita sebelum menyebarkannya.</li><li>QS. Al-An’am 108: jangan mencela sesembahan agama lain agar tidak memicu permusuhan.</li></ul></details>
+<details><summary>Apa kata penelitian?</summary><p>Penelitian Shidiq, Muhtadi, dan Yusuf (2026) menemukan bahwa paparan media sosial tidak berhubungan signifikan secara statistik dengan intoleransi beragama; media sosial lebih memperbesar keterlihatan wacana intoleran. Ash-Shidiq dan Pratama (2021) menemukan sebagian pengguna sadar akan ujaran kebencian terkait agama, tetapi banyak yang memilih tidak menanggapinya.</p></details>
+<details><summary>Cara menanggapi dengan bijak</summary><ul><li>Periksa kebenaran informasi sebelum membagikannya.</li><li>Hindari membalas dengan hinaan atau provokasi.</li><li>Laporkan konten yang melanggar lewat fitur pelaporan platform.</li><li>Sampaikan ketidaksetujuan secara santun.</li></ul></details>
+<p class='src' style='margin:10px 0 0'>Sumber: makalah penelitian tentang penyebaran ujaran kebencian bernuansa agama di X, Threads, dan TikTok.</p>
+</div>
+
+<p class="note">Hasil adalah alat bantu analisis, bukan putusan hukum atau moderasi final. Kritik terhadap gagasan, kebijakan, atau lembaga dan perbedaan pendapat tidak otomatis ujaran kebencian; periksa konteks dan tinjau secara manual.</p>
+</main>
+<script>
+(function(){
+  var $=function(i){return document.getElementById(i)};
+  var go=$("go"),out=$("out"),sample=null;
+  sample=true;
+  document.querySelectorAll("[data-ex]").forEach(function(b){b.addEventListener("click",function(){$("t").value=b.dataset.ex;$("t").focus()})});
+
+  var V={ujaran_kebencian:["Terindikasi ujaran kebencian","var(--bad)"],perlu_tinjauan:["Perlu tinjauan konteks","var(--warn)"],bukan_ujaran_kebencian:["Tidak terindikasi","var(--ok)"]};
+  var K={penghinaan:"Penghinaan",stereotip_negatif:"Stereotip negatif",provokasi:"Provokasi",diskriminasi:"Diskriminasi",sindiran:"Sindiran",dehumanisasi:"Dehumanisasi",ancaman_kekerasan:"Ancaman kekerasan",kritik_netral:"Kritik / netral"};
+
+  function el(tag,txt,css){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(css)e.style.cssText=css;return e}
+  function show(r){
+    out.hidden=false;out.textContent="";
+    var v=V[r.verdict]||V.perlu_tinjauan;
+    var b=el("span",v[0],"background:"+v[1]);b.className="label";out.appendChild(b);
+    var skor=Math.max(0,Math.min(100,Number(r.skor)||0));
+    out.appendChild(el("div","Keyakinan ujaran kebencian: "+skor+"%","margin-top:12px;font-weight:700"));
+    var m=el("div");m.className="meter";var i=el("i",null,"width:"+skor+"%;background:"+v[1]);m.appendChild(i);out.appendChild(m);
+    var dl=document.createElement("dl");
+    [["Kategori",(Array.isArray(r.kategori)?r.kategori:[]).map(function(k){return K[k]||String(k)}).join(", ")||"-"],["Dasar identitas",r.dasar||"-"],["Sasaran",r.sasaran||"-"],["Alasan",r.alasan||"-"],["Saran tanggapan",r.tanggapan||"-"]].forEach(function(p){dl.appendChild(el("dt",p[0]));dl.appendChild(el("dd",String(p[1])))});
+    out.appendChild(dl);
+  }
+  function msg(t){out.hidden=false;out.textContent=t}
+  var NL=String.fromCharCode(10),Q=String.fromCharCode(34),hist=[],lastRes=null;
+  try{var sv=localStorage.getItem('uk_hist');if(sv)hist=JSON.parse(sv)||[]}catch(e){hist=[]}
+  function saveH(){try{localStorage.setItem('uk_hist',JSON.stringify(hist))}catch(e){}}
+  function cnt(){$('cnt').textContent=$('t').value.length+'/2000'}
+  $('t').addEventListener('input',cnt);
+  $('clr').addEventListener('click',function(){$('t').value='';$('c').value='';out.hidden=true;cnt();$('t').focus()});
+  function copyText(tx,b){
+    var o=b.textContent;
+    function done(m){b.textContent=m;setTimeout(function(){b.textContent=o},1500)}
+    function fb(){var a=document.createElement('textarea');a.value=tx;document.body.appendChild(a);a.select();var ok=false;try{ok=document.execCommand('copy')}catch(e){}document.body.removeChild(a);done(ok?'Tersalin':'Gagal menyalin')}
+    try{navigator.clipboard.writeText(tx).then(function(){done('Tersalin')},fb)}catch(e){fb()}
+  }
+  function resText(r){
+    var v=V[r.verdict]||V.perlu_tinjauan;
+    return [v[0]+' (keyakinan '+(Number(r.skor)||0)+'%)','Kategori: '+((Array.isArray(r.kategori)?r.kategori:[]).map(function(k){return K[k]||String(k)}).join(', ')||'-'),'Dasar identitas: '+(r.dasar||'-'),'Sasaran: '+(r.sasaran||'-'),'Alasan: '+(r.alasan||'-'),'Saran tanggapan: '+(r.tanggapan||'-')].join(NL);
+  }
+  function view(r){
+    lastRes=r;show(r);
+    var b=el('button','Salin hasil','margin-top:14px');
+    b.addEventListener('click',function(){copyText(resText(r),b)});
+    out.appendChild(b);
+  }
+  function renderH(){
+    var box=$('hl');box.textContent='';
+    if(!hist.length){box.appendChild(el('p','Belum ada analisis pada riwayat.','margin:8px 0 0;color:var(--mute)'));$('hs').textContent='';return}
+    var c={ujaran_kebencian:0,perlu_tinjauan:0,bukan_ujaran_kebencian:0};
+    hist.forEach(function(h){
+      c[h.v]=(c[h.v]||0)+1;
+      var v=V[h.v]||V.perlu_tinjauan;
+      var b=el('button',null,'display:block;width:100%;text-align:left;margin-top:6px;padding:8px 12px');
+      b.appendChild(el('span',v[0]+' · '+h.s+'%','font-weight:700;margin-right:8px'));
+      b.appendChild(document.createTextNode(h.t.length>70?h.t.slice(0,70)+'…':h.t));
+      b.addEventListener('click',function(){$('t').value=h.t;$('c').value=h.c||'';cnt();view(h.r);out.scrollIntoView()});
+      box.appendChild(b);
+    });
+    $('hs').textContent='Ringkasan: '+hist.length+' analisis · '+(c.ujaran_kebencian||0)+' terindikasi · '+(c.perlu_tinjauan||0)+' perlu tinjauan · '+(c.bukan_ujaran_kebencian||0)+' tidak terindikasi';
+  }
+  function addHist(t,c,r){
+    hist.unshift({t:t,c:c,r:r,v:r.verdict,s:Math.max(0,Math.min(100,Number(r.skor)||0)),w:new Date().toISOString()});
+    hist=hist.slice(0,30);saveH();renderH();
+  }
+  $('hc').addEventListener('click',function(){hist=[];saveH();renderH();$('csvbox').hidden=true});
+  $('csv').addEventListener('click',function(){
+    if(!hist.length){$('csvbox').hidden=false;$('csvbox').value='Belum ada data.';return}
+    function q(s){return Q+String(s==null?'':s).split(NL).join(' ').split(Q).join(Q+Q)+Q}
+    var rows=[['waktu','teks','konteks','putusan','skor','kategori','dasar_identitas','sasaran','alasan'].join(',')];
+    hist.forEach(function(h){var r=h.r||{};rows.push([h.w,h.t,h.c||'',h.v,h.s,(Array.isArray(r.kategori)?r.kategori:[]).join(' | '),r.dasar||'',r.sasaran||'',r.alasan||''].map(q).join(','))});
+    var bx=$('csvbox');bx.hidden=false;bx.value=rows.join(NL);bx.select();
+    try{navigator.clipboard.writeText(bx.value)}catch(e){}
+  });
+  renderH();
+
+  go.addEventListener("click",async function(){
+    var t=$("t").value.trim();
+    if(!t){msg("Masukkan teks terlebih dahulu.");return}
+    if(!sample){msg("Fitur analisis belum tersedia. Tunggu sebentar atau buka halaman lewat tautan aslinya.");return}
+    go.disabled=true;go.textContent="Menganalisis…";msg("Menganalisis…");
+    try{
+      var ctx=$("c").value.trim();
+      var resp=await fetch("/.netlify/functions/analyze",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:t,context:ctx})});
+      if(!resp.ok){var er=new Error("http");er.status=resp.status;throw er}
+      var res=await resp.json();
+      view(res);addHist(t,ctx,res);
+    }catch(e){
+      msg(e&&e.status===429?"Terlalu banyak permintaan. Coba lagi beberapa saat lagi.":"Analisis gagal. Coba lagi.");
+    }finally{go.disabled=false;go.textContent="Analisis"}
+  });
+})();
+</script>
+</body>
+</html>
