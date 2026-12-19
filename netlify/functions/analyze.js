@@ -3,13 +3,13 @@ const PROMPT = "Anda analis moderasi konten untuk penelitian ujaran kebencian di
   "Nilai teks berdasarkan isi, sasaran, maksud, dan konteks. Kritik objektif terhadap gagasan, ajaran, kebijakan, tokoh, atau lembaga dan perbedaan pendapat BUKAN ujaran kebencian kecuali menyerang identitas orang atau kelompoknya. "+
   "Kategori: penghinaan (merendahkan orang/kelompok, simbol, atau hal yang dianggap suci), stereotip_negatif (anggapan buruk atas seluruh kelompok), provokasi (mendorong permusuhan), diskriminasi (membenarkan perlakuan tidak adil karena identitas), dehumanisasi (menyamakan dengan hewan/hama/penyakit), ancaman_kekerasan (mengancam atau menyerukan kekerasan), sindiran (tidak langsung, perlu konteks), kritik_netral (bukan ujaran kebencian). "+
   "Jawab HANYA JSON tanpa markdown: {\"verdict\":\"ujaran_kebencian|perlu_tinjauan|bukan_ujaran_kebencian\",\"kategori\":[...],\"skor\":0-100,\"dasar\":\"dasar identitas yang disasar, mis. agama, etnis, gender, atau -\",\"sasaran\":\"kelompok yang disasar atau -\",\"alasan\":\"2-3 kalimat Indonesia\",\"tanggapan\":\"saran tanggapan santun, 1-2 kalimat Indonesia\"}. "+
-  "Skor adalah keyakinan bahwa teks mengandung ujaran kebencian. Jika konteks kurang, pilih perlu_tinjauan dan jelaskan.";
+  "Skor adalah keyakinan bahwa teks mengandung ujaran kebencian. Jika konteks kurang, pilih perlu_tinjauan dan jelaskan. Sertakan juga field: \"tingkat\":\"rendah|sedang|tinggi\" (keparahan), \"frasa\":[kutipan persis frasa bermasalah dari teks, maksimal 6, kosong jika tidak ada], \"versi_santun\":\"tulis ulang pesan inti secara santun tanpa menyerang identitas, atau - jika tidak perlu\".";
 
 const MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-5-5";
 const hits = new Map(); // pembatas sederhana per IP (best-effort)
 
 function limited(ip) {
-  const now = Date.now(), win = 60000, max = 12;
+  const now = Date.now(), win = 60000, max = 30;
   const arr = (hits.get(ip) || []).filter((t) => now - t < win);
   arr.push(now);
   hits.set(ip, arr);
@@ -51,6 +51,9 @@ exports.handler = async (event) => {
       sasaran: String(j.sasaran || "-"),
       alasan: String(j.alasan || "-"),
       tanggapan: String(j.tanggapan || "-"),
+      tingkat: String(j.tingkat || ""),
+      frasa: Array.isArray(j.frasa) ? j.frasa.slice(0, 6).map(String) : [],
+      versi_santun: String(j.versi_santun || "-"),
     };
     return { statusCode: 200, headers: { "content-type": "application/json" }, body: JSON.stringify(out) };
   } catch (e) {
