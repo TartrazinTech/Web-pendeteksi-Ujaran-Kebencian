@@ -28,6 +28,7 @@ button:disabled{opacity:.6;cursor:wait}
 dl{margin:14px 0 0}dt{font-weight:700;color:var(--head);margin-top:12px}dd{margin:2px 0 0}
 .note{font-size:.88rem;color:var(--mute)}
 details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:700;color:var(--head)}details p,details ul{margin:8px 0 0}details ul{padding-left:20px}.src{font-size:.85rem;color:var(--mute)}
+@media print{nav,button,textarea,input,.card .row{display:none!important}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -36,6 +37,8 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 <h1>Web Pendeteksi Ujaran Kebencian</h1>
 <p class="sub">Tempel unggahan atau komentar. Sistem menilai isi, sasaran, maksud, dan konteksnya, lalu mengelompokkannya ke bentuk ujaran kebencian.</p>
 
+<nav class='row' style='margin:0 0 14px'><button data-t='analisis'>Analisis</button><button data-t='massal'>Analisis massal</button><button data-t='dasbor'>Dasbor</button><button data-t='riwayat'>Riwayat</button><button data-t='panduan'>Panduan</button></nav>
+<section data-s='analisis'>
 <div class="card">
   <label for="t" style="font-weight:700;color:var(--head)">Teks yang dianalisis</label>
   <textarea id="t" maxlength="2000" placeholder="Tempel teks di sini…"></textarea>
@@ -55,15 +58,27 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 </div>
 
 <div id="out" class="card" hidden aria-live="polite"></div>
+</section>
 
+<section data-s='massal' hidden>
+<div class='card'><strong style='color:var(--head)'>Analisis massal</strong>
+<p class='note' style='margin:6px 0'>Tempel banyak teks (satu teks per baris, maksimal 20) atau unggah file .txt/.csv. Hasil masuk ke riwayat dan dasbor.</p>
+<textarea id='bt' placeholder='Satu teks per baris…'></textarea>
+<div class='row'><input type='file' id='bf' accept='.txt,.csv'><button class='primary' id='bgo'>Analisis semua</button><span class='note' id='bp'></span></div></div>
+<div class='card' id='btab' style='padding:6px 18px'></div></section>
+<section data-s='dasbor' hidden><div class='card'><strong style='color:var(--head);font-size:1.1rem'>Dasbor statistik</strong><div id='db'></div>
+<div class='row'><button id='pr'>Cetak / simpan PDF</button></div></div></section>
+<section data-s='riwayat' hidden>
 <div class='card'>
-<div class='row' style='margin-top:0;justify-content:space-between'><strong style='color:var(--head)'>Riwayat sesi</strong><span><button class='chip' id='csv'>Tampilkan CSV</button> <button class='chip' id='hc'>Hapus riwayat</button></span></div>
+<div class='row' style='margin-top:0;justify-content:space-between'><strong style='color:var(--head)'>Riwayat sesi</strong><span><button class='chip' id='dl'>Unduh CSV</button> <button class='chip' id='csv'>Tampilkan CSV</button> <button class='chip' id='hc'>Hapus riwayat</button></span></div>
 <p class='note' id='hs' style='margin:6px 0 0'></p>
 <div id='hl'></div>
 <textarea id='csvbox' hidden readonly style='min-height:90px;margin-top:10px'></textarea>
 <p class='note' style='margin:10px 0 0'>Riwayat hanya tersimpan di peramban ini. Klik satu entri untuk membukanya lagi.</p>
 </div>
 
+</section>
+<section data-s='panduan' hidden>
 <div class='card'>
 <strong style='color:var(--head);font-size:1.1rem'>Panduan: memahami ujaran kebencian</strong>
 <details open><summary>Apa itu ujaran kebencian?</summary><p>Komunikasi lisan, tulisan, atau perilaku yang menyerang, merendahkan, atau mendorong permusuhan terhadap individu atau kelompok berdasarkan identitas tertentu, termasuk agama (definisi PBB). Penilaian perlu memperhatikan isi, sasaran, maksud, dan konteks.</p></details>
@@ -78,6 +93,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
 <p class='src' style='margin:10px 0 0'>Sumber: makalah penelitian tentang penyebaran ujaran kebencian bernuansa agama di X, Threads, dan TikTok.</p>
 </div>
 
+</section>
 <p class="note">Hasil adalah alat bantu analisis, bukan putusan hukum atau moderasi final. Kritik terhadap gagasan, kebijakan, atau lembaga dan perbedaan pendapat tidak otomatis ujaran kebencian; periksa konteks dan tinjau secara manual.</p>
 </main>
 <script>
@@ -99,7 +115,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
     out.appendChild(el("div","Keyakinan ujaran kebencian: "+skor+"%","margin-top:12px;font-weight:700"));
     var m=el("div");m.className="meter";var i=el("i",null,"width:"+skor+"%;background:"+v[1]);m.appendChild(i);out.appendChild(m);
     var dl=document.createElement("dl");
-    [["Kategori",(Array.isArray(r.kategori)?r.kategori:[]).map(function(k){return K[k]||String(k)}).join(", ")||"-"],["Dasar identitas",r.dasar||"-"],["Sasaran",r.sasaran||"-"],["Alasan",r.alasan||"-"],["Saran tanggapan",r.tanggapan||"-"]].forEach(function(p){dl.appendChild(el("dt",p[0]));dl.appendChild(el("dd",String(p[1])))});
+    [["Kategori",(Array.isArray(r.kategori)?r.kategori:[]).map(function(k){return K[k]||String(k)}).join(", ")||"-"],["Tingkat keparahan",r.tingkat||"-"],["Dasar identitas",r.dasar||"-"],["Sasaran",r.sasaran||"-"],["Alasan",r.alasan||"-"],["Frasa kunci",(Array.isArray(r.frasa)?r.frasa.join("; "):"")||"-"],["Saran tanggapan",r.tanggapan||"-"],["Versi lebih santun",r.versi_santun||"-"]].forEach(function(p){dl.appendChild(el("dt",p[0]));dl.appendChild(el("dd",String(p[1])))});
     out.appendChild(dl);
   }
   function msg(t){out.hidden=false;out.textContent=t}
@@ -120,7 +136,7 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
     return [v[0]+' (keyakinan '+(Number(r.skor)||0)+'%)','Kategori: '+((Array.isArray(r.kategori)?r.kategori:[]).map(function(k){return K[k]||String(k)}).join(', ')||'-'),'Dasar identitas: '+(r.dasar||'-'),'Sasaran: '+(r.sasaran||'-'),'Alasan: '+(r.alasan||'-'),'Saran tanggapan: '+(r.tanggapan||'-')].join(NL);
   }
   function view(r){
-    lastRes=r;show(r);
+    lastRes=r;show(r);if(r.frasa&&r.frasa.length)out.appendChild(hlText($("t").value,r));
     var b=el('button','Salin hasil','margin-top:14px');
     b.addEventListener('click',function(){copyText(resText(r),b)});
     out.appendChild(b);
@@ -153,6 +169,45 @@ details{border-top:1px solid var(--line);padding:10px 0}summary{cursor:pointer;f
     var bx=$('csvbox');bx.hidden=false;bx.value=rows.join(NL);bx.select();
     try{navigator.clipboard.writeText(bx.value)}catch(e){}
   });
+
+  function api(t,c){return fetch('/.netlify/functions/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({text:t,context:c||''})}).then(function(r){if(!r.ok){var e=new Error('h');e.status=r.status;throw e}return r.json()})}
+  function hlText(t,r){var d=el('div',null,'margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:10px;white-space:pre-wrap');var low=t.toLowerCase(),rg=[];r.frasa.forEach(function(f){var i=low.indexOf(String(f).toLowerCase());if(i>=0&&f)rg.push([i,i+String(f).length])});rg.sort(function(a,b){return a[0]-b[0]});var p=0;rg.forEach(function(g){if(g[0]<p)return;d.appendChild(document.createTextNode(t.slice(p,g[0])));d.appendChild(el('mark',t.slice(g[0],g[1]),'background:var(--bad);color:var(--label-ink);padding:0 3px;border-radius:3px'));p=g[1]});d.appendChild(document.createTextNode(t.slice(p)));return d}
+  $('bf').addEventListener('change',function(){var f=this.files[0];if(!f)return;var rd=new FileReader();rd.onload=function(){$('bt').value=String(rd.result)};rd.readAsText(f)});
+  $('bgo').addEventListener('click',async function(){
+    var L=$('bt').value.split(NL).map(function(s){return s.trim()}).filter(Boolean).slice(0,20);if(!L.length)return;
+    var b=$('bgo'),tb=$('btab');b.disabled=true;tb.textContent='';
+    for(var i=0;i<L.length;i++){
+      $('bp').textContent='Memproses '+(i+1)+' dari '+L.length+'\u2026';
+      var tr=el('div',null,'border-top:1px solid var(--line);padding:8px 0');
+      try{var r=await api(L[i].slice(0,2000));var v=V[r.verdict]||V.perlu_tinjauan;
+        tr.appendChild(el('b',v[0]+' \u00b7 '+(Number(r.skor)||0)+'%'));
+        tr.appendChild(el('div',L[i].length>120?L[i].slice(0,120)+'\u2026':L[i],'color:var(--mute)'));
+        tr.appendChild(el('div',(r.kategori||[]).map(function(k){return K[k]||k}).join(', ')+(r.tingkat?' \u00b7 '+r.tingkat:'')));
+        addHist(L[i],'',r)}
+      catch(e){tr.appendChild(el('b','Gagal'));tr.appendChild(el('div',L[i].slice(0,120)))}
+      tb.appendChild(tr);await new Promise(function(z){setTimeout(z,300)});
+    }
+    $('bp').textContent='Selesai: '+L.length+' teks.';b.disabled=false;
+  });
+  function csvAll(){
+    function q(s){return Q+String(s==null?'':s).split(NL).join(' ').split(Q).join(Q+Q)+Q}
+    var rows=[['waktu','teks','konteks','putusan','skor','tingkat','kategori','dasar_identitas','sasaran','frasa','alasan','versi_santun'].join(',')];
+    hist.forEach(function(h){var r=h.r||{};rows.push([h.w,h.t,h.c||'',h.v,h.s,r.tingkat||'',(r.kategori||[]).join(' | '),r.dasar||'',r.sasaran||'',(r.frasa||[]).join(' | '),r.alasan||'',r.versi_santun||''].map(q).join(','))});
+    return String.fromCharCode(65279)+rows.join(NL);
+  }
+  $('dl').addEventListener('click',function(){if(!hist.length)return;var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csvAll()],{type:'text/csv'}));a.download='hasil-analisis.csv';document.body.appendChild(a);a.click();document.body.removeChild(a)});
+  $('pr').addEventListener('click',function(){window.print()});
+  function bars(box,title,map){box.appendChild(el('div',title,'font-weight:700;color:var(--head);margin:14px 0 6px'));var ks=Object.keys(map).sort(function(a,b){return map[b]-map[a]});if(!ks.length){box.appendChild(el('div','-','color:var(--mute)'));return}var mx=map[ks[0]];ks.forEach(function(k){var row=el('div',null,'display:flex;align-items:center;gap:8px;margin:3px 0');row.appendChild(el('span',k,'width:150px;font-size:.88rem'));var tr=el('div',null,'flex:1;background:var(--line);border-radius:99px;height:10px');tr.appendChild(el('i',null,'display:block;height:100%;border-radius:99px;background:var(--accent);width:'+Math.round(map[k]/mx*100)+'%'));row.appendChild(tr);row.appendChild(el('span',String(map[k]),'width:28px;text-align:right'));box.appendChild(row)})}
+  function dash(){var box=$('db');box.textContent='';if(!hist.length){box.appendChild(el('p','Belum ada data. Lakukan analisis terlebih dahulu.','color:var(--mute)'));return}
+    var v={},k={},d={},t={},sum=0;
+    hist.forEach(function(h){var r=h.r||{};var lv=(V[h.v]||V.perlu_tinjauan)[0];v[lv]=(v[lv]||0)+1;(r.kategori||[]).forEach(function(x){var n=K[x]||x;k[n]=(k[n]||0)+1});if(r.dasar&&r.dasar!=='-')d[r.dasar]=(d[r.dasar]||0)+1;if(r.tingkat)t[r.tingkat]=(t[r.tingkat]||0)+1;sum+=h.s});
+    box.appendChild(el('p','Total '+hist.length+' analisis \u00b7 rata-rata skor '+Math.round(sum/hist.length)+'%','margin:8px 0 0'));
+    bars(box,'Putusan',v);bars(box,'Kategori',k);bars(box,'Dasar identitas',d);bars(box,'Tingkat keparahan',t)}
+  document.querySelectorAll('[data-t]').forEach(function(b){b.addEventListener('click',function(){
+    document.querySelectorAll('[data-s]').forEach(function(s){s.hidden=s.dataset.s!==b.dataset.t});
+    document.querySelectorAll('[data-t]').forEach(function(x){x.style.background=x===b?'var(--accent)':'var(--bg)';x.style.color=x===b?'var(--btn-ink)':'var(--ink)'});
+    if(b.dataset.t==='dasbor')dash()})});
+  document.querySelector('[data-t]').click();
   renderH();
 
   go.addEventListener("click",async function(){
